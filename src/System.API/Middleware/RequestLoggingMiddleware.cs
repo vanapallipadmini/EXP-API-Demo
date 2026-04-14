@@ -19,12 +19,17 @@ public class RequestLoggingMiddleware
         var correlationId = context.Request.Headers["X-Correlation-Id"].FirstOrDefault()
             ?? Guid.NewGuid().ToString();
 
+        // Sanitize correlation ID to prevent log forging
+        correlationId = SanitizeForLog(correlationId);
         context.Response.Headers["X-Correlation-Id"] = correlationId;
+
+        var method = SanitizeForLog(context.Request.Method);
+        var path = SanitizeForLog(context.Request.Path.ToString());
 
         _logger.LogInformation(
             "Request {Method} {Path} started. CorrelationId: {CorrelationId}",
-            context.Request.Method,
-            context.Request.Path,
+            method,
+            path,
             correlationId);
 
         try
@@ -36,11 +41,14 @@ public class RequestLoggingMiddleware
             stopwatch.Stop();
             _logger.LogInformation(
                 "Request {Method} {Path} completed with {StatusCode} in {ElapsedMs}ms. CorrelationId: {CorrelationId}",
-                context.Request.Method,
-                context.Request.Path,
+                method,
+                path,
                 context.Response.StatusCode,
                 stopwatch.ElapsedMilliseconds,
                 correlationId);
         }
     }
+
+    private static string SanitizeForLog(string value) =>
+        value.Replace("\r", string.Empty).Replace("\n", string.Empty);
 }

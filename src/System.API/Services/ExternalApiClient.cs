@@ -47,7 +47,7 @@ public class ExternalApiClient : IExternalApiClient
             var request = new HttpRequestMessage(HttpMethod.Get, $"{_baseUrl}/{endpoint}");
             request.Headers.Add("X-Api-Key", apiKey);
 
-            _logger.LogInformation("Calling External API GET {Endpoint}", endpoint);
+            _logger.LogInformation("Calling External API GET {Endpoint}", endpoint.Replace("\r", "").Replace("\n", ""));
             var response = await _httpClient.SendAsync(request, cancellationToken);
             response.EnsureSuccessStatusCode();
 
@@ -56,7 +56,7 @@ public class ExternalApiClient : IExternalApiClient
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "HTTP error calling External API GET {Endpoint}", endpoint);
+            _logger.LogError(ex, "HTTP error calling External API GET {Endpoint}", endpoint.Replace("\r", "").Replace("\n", ""));
             throw new InvalidOperationException($"{ErrorMessages.ExternalApiError} Endpoint: {endpoint}", ex);
         }
     }
@@ -75,7 +75,7 @@ public class ExternalApiClient : IExternalApiClient
             };
             httpRequest.Headers.Add("X-Api-Key", apiKey);
 
-            _logger.LogInformation("Calling External API POST {Endpoint}", endpoint);
+            _logger.LogInformation("Calling External API POST {Endpoint}", endpoint.Replace("\r", "").Replace("\n", ""));
             var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
             response.EnsureSuccessStatusCode();
 
@@ -84,7 +84,7 @@ public class ExternalApiClient : IExternalApiClient
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "HTTP error calling External API POST {Endpoint}", endpoint);
+            _logger.LogError(ex, "HTTP error calling External API POST {Endpoint}", endpoint.Replace("\r", "").Replace("\n", ""));
             throw new InvalidOperationException($"{ErrorMessages.ExternalApiError} Endpoint: {endpoint}", ex);
         }
     }

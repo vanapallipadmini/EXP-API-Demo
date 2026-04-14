@@ -25,12 +25,6 @@ public class JwtTokenService : IJwtTokenService
             ?? throw new InvalidOperationException("TenantId is not configured.");
         var clientId = configuration["SystemApi:ServicePrincipal:ClientId"]
             ?? throw new InvalidOperationException("ClientId is not configured.");
-
-        _ = ConfidentialClientApplicationBuilder
-            .Create(clientId)
-            .WithTenantId(tenantId)
-            .WithClientSecret("placeholder")
-            .Build();
     }
 
     public async Task<JwtTokenResponse> GetTokenAsync(string scope, CancellationToken cancellationToken = default)

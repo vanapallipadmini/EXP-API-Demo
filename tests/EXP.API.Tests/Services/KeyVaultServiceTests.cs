@@ -39,9 +39,6 @@ public class KeyVaultServiceTests
         var exception = Record.Exception(() =>
             new KeyVaultService(_mockConfiguration.Object, _mockLogger.Object));
 
-        if (exception != null)
-        {
-            Assert.IsNotType<InvalidOperationException>(exception);
-        }
+        Assert.Null(exception);
     }
 }

@@ -28,7 +28,7 @@ public class SystemDataController : ControllerBase
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetData(string id, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Getting system data for id {Id}", id);
+        _logger.LogInformation("Getting system data for id {Id}", id.Replace("\r", "").Replace("\n", ""));
 
         try
         {
@@ -52,7 +52,7 @@ public class SystemDataController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error retrieving system data for id {Id}", id);
+            _logger.LogError(ex, "Error retrieving system data for id {Id}", id.Replace("\r", "").Replace("\n", ""));
             return StatusCode(500, ApiErrorResponse.Create("INTERNAL_ERROR", "An error occurred while retrieving data."));
         }
     }
@@ -63,7 +63,7 @@ public class SystemDataController : ControllerBase
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ProcessData([FromBody] SystemDataRequest request, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Processing system data of type {DataType}", request.DataType);
+        _logger.LogInformation("Processing system data of type {DataType}", request.DataType.Replace("\r", "").Replace("\n", ""));
 
         if (string.IsNullOrEmpty(request.DataType))
         {
@@ -89,7 +89,7 @@ public class SystemDataController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error processing system data of type {DataType}", request.DataType);
+            _logger.LogError(ex, "Error processing system data of type {DataType}", request.DataType.Replace("\r", "").Replace("\n", ""));
             return StatusCode(500, ApiErrorResponse.Create("INTERNAL_ERROR", "An error occurred while processing data."));
         }
     }
