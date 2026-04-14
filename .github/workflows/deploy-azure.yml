@@ -1,0 +1,126 @@
+name: Deploy to Azure
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  SOLUTION_FILE: 'EXP-API-Demo.sln'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Restore dependencies
+      run: dotnet restore ${{ env.SOLUTION_FILE }}
+
+    - name: Build
+      run: dotnet build ${{ env.SOLUTION_FILE }} --no-restore --configuration Release
+
+    - name: Test
+      run: dotnet test ${{ env.SOLUTION_FILE }} --no-build --configuration Release --verbosity normal
+
+    - name: Publish EXP.API
+      run: dotnet publish src/EXP.API/EXP.API.csproj --configuration Release --output ./publish/exp-api
+
+    - name: Publish System.API
+      run: dotnet publish src/System.API/System.API.csproj --configuration Release --output ./publish/system-api
+
+    - name: Upload EXP.API artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: exp-api
+        path: ./publish/exp-api
+
+    - name: Upload System.API artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: system-api
+        path: ./publish/system-api
+
+  deploy-infrastructure:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    environment: ${{ github.event.inputs.environment || 'dev' }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Azure Login
+      uses: azure/login@v2
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    - name: Deploy Infrastructure
+      uses: azure/arm-deploy@v2
+      with:
+        resourceGroupName: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        template: ./infra/azure-infrastructure.bicep
+        parameters: ./infra/parameters.json environment=${{ github.event.inputs.environment || 'dev' }}
+
+  deploy-apps:
+    needs: [build, deploy-infrastructure]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    environment: ${{ github.event.inputs.environment || 'dev' }}
+
+    steps:
+    - name: Azure Login
+      uses: azure/login@v2
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    - name: Download EXP.API artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: exp-api
+        path: ./publish/exp-api
+
+    - name: Deploy EXP.API to Function App
+      uses: azure/functions-action@v1
+      with:
+        app-name: ${{ secrets.FUNCTION_APP_NAME }}
+        package: ./publish/exp-api
+
+    - name: Download System.API artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: system-api
+        path: ./publish/system-api
+
+    - name: Deploy System.API to Web App
+      uses: azure/webapps-deploy@v3
+      with:
+        app-name: ${{ secrets.WEB_APP_NAME }}
+        package: ./publish/system-api
